@@ -42,8 +42,9 @@ PLAN = {  # agent -> rejadagi GET endpoint'lar
     "CTO": ["/api/health", "/meta/entities", "/audit"],
     "CMO": ["/leads", "/leads/stats/funnel", "/referrals", "/sms/history", "/surveys"],
     "HR": ["/branch-manager/employees", "/branch-manager/employees/hiring-requests", "/mentors"],
-    "Academic": ["/courses", "/curriculum/modules", "/dashboard/groups/enrollment", "/quizzes/analytics",
-                 "/students/report/stats"],
+    "Academic Manager": ["/role-panels/academic-manager/overview", "/mentor-requests", "/quizzes/analytics",
+                         "/students/report/stats", "/dashboard/groups/enrollment", "/courses",
+                         "/curriculum/modules"],
     "CAO": ["/stats/attendance", "/stats/homework", "/attendance/stats", "/homework",
             "/students/report/stats", "/quizzes/analytics"],
 }

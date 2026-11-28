@@ -16,7 +16,7 @@ MARS LMS SaaS ustiga **11 ta agentli Digital Organization** quriladi: CEO orkest
 | 1. Hujjatda bor | Swagger JSON (`/api-docs.json`) | ✅ 48/48 |
 | 2. Jonli ishlaydi | Tokensiz `GET` (27.11, 20:03) | ✅ 45 tasi `401` (himoyalangan), 3 tasi `200` (ochiq) |
 | 3. Rolga ruxsat (kod) | `MARS-backend` dagi `authenticate` + `requireRoles(...)` | ✅ 48/48 endpoint'ning ruxsat roli aniqlandi |
-| 4. Rolga ruxsat (jonli token) | `check_roles.py` (faqat GET, token xotirada), 28.11 test akkauntlari: ceo, bm, finance, admin | ✅ agent o'z roli bilan: 44 ta `200`, 3 ta `400` (rol o'tdi, majburiy query parametr yetishmadi), 0 ta `403` (`/payroll` tuzatilgandan keyin). Academic (`academic_manager`) uchun akkaunt yo'q, uning 3 ta yopiq endpoint'i ⏳. To'liq matritsa: [RBAC-RESULTS.md](RBAC-RESULTS.md) |
+| 4. Rolga ruxsat (jonli token) | `check_roles.py` (faqat GET, token xotirada), 28.11 test akkauntlari: ceo, bm, finance, admin | ✅ agent o'z roli bilan: 44 ta `200`, 3 ta `400` (rol o'tdi, majburiy query parametr yetishmadi), 0 ta `403` (`/payroll` tuzatilgandan keyin). Academic Manager (`academic_manager`) uchun akkaunt yo'q, uning 5 ta yopiq endpoint'i jonli token bilan tekshirilmagan ⏳. To'liq matritsa: [RBAC-RESULTS.md](RBAC-RESULTS.md) |
 
 - 2- va 3-daraja bir-biriga mos chiqdi: tokensiz `200` qaytargan 3 ta endpoint (`/api/health`, `/courses`, `/curriculum/modules`) kodda ham `authenticate` siz.
 - **Topilgan nomuvofiqliklar va tuzatishlar** (kod bo'yicha):
@@ -37,7 +37,10 @@ flowchart TD
     CEO --> CTO[CTO agent]
     CEO --> CMO[CMO agent]
     CEO --> HR[HR agent]
-    CEO --> ACA[Academic agent]
+    CEO --> ACM[Academic Manager agent]
+    ACM -. tavsiya .-> COO
+    ACM -. signal .-> HR
+    CAO -. audit .-> ACM
     COO[COO agent] --> SCH[Schedule]
     COO --> RES[Resource]
     COO --> REC[Reception]
@@ -61,8 +64,37 @@ flowchart TD
 | **CTO** | Tizim salomatligi, audit jurnali, ma'lumot sxemasi | `POST /admins/login` (admin) | `/api/health` (ochiq), `/meta/entities`, `/audit` | ✅ admin |
 | **CMO** | Lead voronkasi, referral, SMS, so'rovnoma | `POST /admins/login` (admin) | `/leads`, `/leads/stats/funnel`, `/referrals`, `/sms/history`, `/surveys` | ✅ admin* |
 | **HR** | Xodimlar va yollash so'rovlari (oylik CEO'da) | `POST /bm/login` (bm) | `/branch-manager/employees`, `/branch-manager/employees/hiring-requests`, `/mentors` | ✅ bm token: 3 × `200` |
-| **Academic** | Kurs, o'quv reja, guruhga yozilish, test tahlili | `POST /role-auth/login` (`academic_manager`) | `/courses` (ochiq), `/curriculum/modules` (ochiq), `/dashboard/groups/enrollment`, `/quizzes/analytics`, `/students/report/stats` | ✅ academic_manager |
+| **Academic Manager** | Ta'lim sifati: test natijalari, rivojlanish, mentor so'rovlari, o'quv dasturi (batafsil §3.1) | `POST /role-auth/login` (`academic_manager`) | `/role-panels/academic-manager/overview`, `/mentor-requests`, `/quizzes/analytics`, `/students/report/stats`, `/dashboard/groups/enrollment`, `/courses` (ochiq), `/courses/{id}/curriculum` (ochiq), `/curriculum/modules` (ochiq) | ✅ kod: academic_manager. ⏳ jonli token: akkaunt yo'q |
 | **CAO** | Mustaqil audit: hisobotni manba bilan solishtirish | `POST /admins/login` (admin) | `/stats/attendance`, `/stats/homework`, `/attendance/stats`, `/homework`, `/students/report/stats`, `/quizzes/analytics` | ✅ admin |
+
+### 3.1. Academic Manager (taklif, 28.11)
+**Nega kerak:** MARS'ning asosiy faoliyati ta'lim, lekin 7 ta C-level agentning hech biri ta'lim **sifati** uchun javob bermaydi. Backend buni qo'llab-quvvatlaydi: alohida `academic_manager` roli, modeli, `POST /role-auth/login` va maxsus panel (`/role-panels/academic-manager/overview`) bor.
+
+**Vazifalar takrorlanmaydi:**
+| Agent | Nimaga javob beradi | Academic Manager'dan farqi |
+|---|---|---|
+| COO | Dars **qanday tashkil etilgani**: jadval, xona, yuklama | Academic Manager dars **natijasini** ko'radi |
+| HR | Mentorni yollash va xodim sifatida rivojlantirish | Academic Manager mentorning **pedagogik samarasini** baholaydi |
+| CFO | Mentor maoshi | Moliyaga tegmaydi |
+| CTO | Platformaning texnik ishlashi | Texnikaga tegmaydi |
+| CAO | **Mustaqil audit** | `/quizzes/analytics` va `/students/report/stats` ni ikkalasi o'qiydi: Academic Manager tavsiya berish uchun, CAO esa uning hisobotini manba bilan solishtirish uchun. CAO Academic Manager'ning ishini tekshiradi, uning o'rnini bosmaydi |
+
+**Taklif qilingan, lekin `academic_manager` ga yopiq endpoint'lar** (kod: `LMS-JAMOL/MARS-backend` `main`):
+| Endpoint | Swagger | Tokensiz | Kodda ruxsat berilgan rollar |
+|---|---|---|---|
+| `GET /attendance/stats` | ✅ | 401 | admin, bm, ceo, mentor, tutor |
+| `GET /progress/group/{groupId}` | ✅ | 401 | admin, ceo, mentor, bm, tutor |
+| `GET /homework/group/{groupId}` | ✅ | 401 | admin, mentor, ceo, tutor |
+
+⚠️ Davomat, rivojlanish va uy vazifasi Academic Manager'ning asosiy vazifalari. Ularni ochish uchun backend'da shu 3 ta route'ning `requireRoles(...)` ro'yxatiga `'academic_manager'` (faqat o'qish) qo'shilishi kerak. Bu o'zgarish kutilmoqda. Ungacha agent bu ma'lumotni **A2A orqali CAO'dan ham so'ramaydi**, chunki bu RBAC'ni aylanib o'tish bo'ladi.
+
+**Arxitektura:**
+- **Identity:** `agent_id: mars-aios-academic`, egasi: jamoa a'zosi (Mirobid), `role: academic_manager`, har bir so'rovda `trace_id`.
+- **ABAC:** `branchId` (o'z filiali), `groupId`, `courseId`. O'quvchi ma'lumoti faqat agregat ko'rinishida beriladi: ism yoki ID, telefonsiz.
+- **State:** baho, davomat yoki o'quv dasturiga o'zgartirish faqat `waiting_approval` orqali, vakolatli inson tasdig'i bilan.
+- **Memory:** tasdiqlangan akademik tavsiyalar va o'tgan oylardagi muammoli guruhlar saqlanadi. Shaxsiy ma'lumot saqlanmaydi.
+- **A2A:** Academic Manager → COO (mentor yoki guruh bo'yicha tavsiya), → HR (pedagogik signal), → CEO (oylik sifat hisoboti). CAO → Academic Manager (hisobot tekshiruvi).
+- **Self-improvement:** tavsiya natijasi keyingi oy ko'rsatkichi bilan solishtiriladi va logga yoziladi. Qoidani faqat inson yangilaydi.
 
 \* CMO uchun `call_center` roli kamroq ruxsatli bo'lardi (`/leads`, `/sms/history` ga ochiq), lekin unga login endpoint topilmadi va `/referrals`, `/surveys` ga ruxsati yo'q. Shuning uchun hozircha `admin`. Bu ortiqcha ruxsat, keyingi qadamda torayishi kerak.
 
@@ -75,7 +107,7 @@ flowchart TD
 | Atribut | Qoida | Misol |
 |---|---|---|
 | `branchId` | BM/COO faqat o'z filiali | COO boshqa filial so'rovini ochmaydi |
-| `groupId` | Mentor va Academic faqat o'z guruhlari | guruh davomati faqat biriktirilgan mentorga |
+| `groupId` | Mentor va Academic Manager faqat o'z guruhlari | guruh davomati faqat biriktirilgan mentorga |
 | `ownerId` | Shaxsiy ma'lumot faqat egasiga yoki vakolatli xodimga | o'quvchi telefoni hisobotga chiqmaydi |
 | vaqt | Tasdiq so'rovi muddati, ish vaqti | `waiting_approval` 24 soatda `expired` |
 | ma'lumot turi | Pul, shaxsiy ma'lumot → inson tasdig'i | chegirma faqat ko'rsatiladi, tasdiqlanmaydi |
@@ -136,7 +168,7 @@ sequenceDiagram
 ## 10. Biznes jarayoni misoli: yangi guruh ochish (darsdagi misol)
 ```mermaid
 flowchart LR
-    L[CMO: lead'lar yig'ildi<br/>GET /leads/stats/funnel] --> A[Academic: guruh yetarlimi<br/>GET /dashboard/groups/enrollment]
+    L[CMO: lead'lar yig'ildi<br/>GET /leads/stats/funnel] --> A[Academic Manager: guruh yetarlimi<br/>GET /dashboard/groups/enrollment]
     A --> R[COO/Resource: mos mentor va xona<br/>GET /mentors, GET /branch-manager/rooms/availability]
     R --> H{Inson tasdig'i:<br/>akademik menejer}
     H -->|ha| G[Guruh ochiladi: odam bajaradi]
