@@ -7,7 +7,7 @@ Kod manbasi: `LMS-JAMOL/MARS-backend`, `main` (`9e45c17`)
 ---
 
 ## 0. Qisqacha
-MARS LMS SaaS ustiga **11 ta agentli Digital Organization** quriladi: CEO orkestrator, 6 ta C-level agent, COO'ning 4 ta sub-agenti va mustaqil CAO audit. Har bir agent bitta login roli bilan ishlaydi va faqat o'z ishiga kerakli **GET** endpoint'larni o'qiydi. Har qanday yozish (`POST/PUT/PATCH/DELETE`), pul yoki shaxsiy ma'lumot bilan bog'liq amal faqat inson tasdig'i bilan bajariladi. Bu taqiq kod darajasidagi guardrail bilan majburlanadi.
+MARS LMS SaaS ustiga **12 ta agentli Digital Organization** quriladi: **8 ta boshqaruv agenti** (CEO orkestrator; COO, CFO, CTO, CMO, HR, Academic Manager; mustaqil CAO audit) va **COO'ning 4 ta sub-agenti** (Schedule, Resource, Reception, Operations). §3 jadvalida COO o'zining 4 ta sub-agenti orqali ko'rsatilgan, shuning uchun jadvalda 11 ta qator bor. Har bir agent bitta login roli bilan ishlaydi va faqat o'z ishiga kerakli **GET** endpoint'larni o'qiydi. Har qanday yozish (`POST/PUT/PATCH/DELETE`), pul yoki shaxsiy ma'lumot bilan bog'liq amal faqat inson tasdig'i bilan bajariladi. Bu taqiq kod darajasidagi guardrail bilan majburlanadi.
 
 ## 1. Tekshiruv usuli va natijasi
 
