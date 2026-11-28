@@ -31,7 +31,7 @@ ROLE_FIELD = {"/role-auth/login"}  # bu login body'da {"role": ...} ham talab qi
 PLAN = {  # agent -> rejadagi GET endpoint'lar
     "CEO": ["/reports-v2/ceo", "/stats/overview", "/stats/trends/monthly", "/ceo/stats",
             "/branch-manager/inbox/requests", "/branch-manager/inbox/expenses",
-            "/payments/stats/monthly-revenue", "/dashboard/debtors"],
+            "/payments/stats/monthly-revenue", "/dashboard/debtors", "/payroll"],
     "COO/Schedule": ["/branch-manager/schedule/conflicts", "/branch-manager/rooms/availability"],
     "COO/Resource": ["/mentors", "/groups", "/groups/stats/overview", "/dashboard/groups/incomplete"],
     "COO/Reception": ["/branch-manager/requests", "/branch-manager/issues", "/branch-manager/reception/tasks"],
@@ -41,7 +41,7 @@ PLAN = {  # agent -> rejadagi GET endpoint'lar
             "/reports-v2/finance", "/mentor-rates"],
     "CTO": ["/api/health", "/meta/entities", "/audit"],
     "CMO": ["/leads", "/leads/stats/funnel", "/referrals", "/sms/history", "/surveys"],
-    "HR": ["/branch-manager/employees", "/branch-manager/employees/hiring-requests", "/payroll", "/mentors"],
+    "HR": ["/branch-manager/employees", "/branch-manager/employees/hiring-requests", "/mentors"],
     "Academic": ["/courses", "/curriculum/modules", "/dashboard/groups/enrollment", "/quizzes/analytics",
                  "/students/report/stats"],
     "CAO": ["/stats/attendance", "/stats/homework", "/attendance/stats", "/homework",

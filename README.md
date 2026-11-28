@@ -16,7 +16,7 @@ MARS LMS SaaS ustiga **11 ta agentli Digital Organization** quriladi: CEO orkest
 | 1. Hujjatda bor | Swagger JSON (`/api-docs.json`) | ✅ 48/48 |
 | 2. Jonli ishlaydi | Tokensiz `GET` (27.11, 20:03) | ✅ 45 tasi `401` (himoyalangan), 3 tasi `200` (ochiq) |
 | 3. Rolga ruxsat (kod) | `MARS-backend` dagi `authenticate` + `requireRoles(...)` | ✅ 48/48 endpoint'ning ruxsat roli aniqlandi |
-| 4. Rolga ruxsat (jonli token) | `check_roles.py` (faqat GET, token xotirada) | ⏳ test akkauntlari kutilmoqda |
+| 4. Rolga ruxsat (jonli token) | `check_roles.py` (faqat GET, token xotirada), 28.11 test akkauntlari: ceo, bm, finance, admin | ✅ agent o'z roli bilan: 44 ta `200`, 3 ta `400` (rol o'tdi, majburiy query parametr yetishmadi), 0 ta `403` (`/payroll` tuzatilgandan keyin). Academic (`academic_manager`) uchun akkaunt yo'q, uning 3 ta yopiq endpoint'i ⏳. To'liq matritsa: [RBAC-RESULTS.md](RBAC-RESULTS.md) |
 
 - 2- va 3-daraja bir-biriga mos chiqdi: tokensiz `200` qaytargan 3 ta endpoint (`/api/health`, `/courses`, `/curriculum/modules`) kodda ham `authenticate` siz.
 - **Topilgan nomuvofiqliklar va tuzatishlar** (kod bo'yicha):
@@ -24,6 +24,8 @@ MARS LMS SaaS ustiga **11 ta agentli Digital Organization** quriladi: CEO orkest
   - `GET /payments/stats/monthly-revenue` (admin, ceo) va `GET /dashboard/debtors` (`finance` roli yo'q) → CFO'dan **CEO** ga.
   - `GET /mentor-rates` (ceo, finance) → HR'dan **CFO** ga. `GET /mentors/stats` (admin, ceo) → HR'da `GET /mentors` (bm) bilan almashtirildi.
   - `GET /attendance/stats`, `GET /homework` (`academic_manager` roli yo'q) → Academic'dan **CAO** ga (admin).
+- **Jonli token topgan xato** (kod tahlili noto'g'ri edi): `GET /payroll` → bm `403`, finance `403`, admin `200`, ceo `400` (ruxsat bor, parametr kerak). Kodda `/payroll` ikki marta e'lon qilingan, statik tahlil ikkinchisini o'qigan. HR'dan **CEO** ga o'tkazildi.
+- `400` qaytgan 2 ta endpoint (`/branch-manager/rooms/availability` bm uchun, `/cash/balance` finance uchun) rolni rad etmaydi: so'rovga majburiy query parametr kerak. Agent ularni parametr bilan chaqiradi.
 
 ## 2. Ierarxiya (AI Employee → AI Department → Digital Organization → AI Management → Self-Improving)
 
@@ -50,7 +52,7 @@ flowchart TD
 
 | Agent | Vazifasi | Login (rol) | Endpoint'lar | Kod ruxsati |
 |---|---|---|---|---|
-| **CEO** | Orkestrator, umumiy KPI, tasdiqlar navbati | `POST /ceo/login` (ceo) | `/reports-v2/ceo`, `/stats/overview`, `/stats/trends/monthly`, `/ceo/stats`, `/branch-manager/inbox/requests`, `/branch-manager/inbox/expenses`, `/payments/stats/monthly-revenue`, `/dashboard/debtors` | ✅ hammasi ceo'ga ochiq |
+| **CEO** | Orkestrator, umumiy KPI, tasdiqlar navbati | `POST /ceo/login` (ceo) | `/reports-v2/ceo`, `/stats/overview`, `/stats/trends/monthly`, `/ceo/stats`, `/branch-manager/inbox/requests`, `/branch-manager/inbox/expenses`, `/payments/stats/monthly-revenue`, `/dashboard/debtors`, `/payroll` | ✅ ceo token: 8 × `200`, `/payroll` `400` (parametr kerak) |
 | **COO / Schedule** | Jadval va xona to'qnashuvlari | `POST /bm/login` (bm) | `/branch-manager/schedule/conflicts`, `/branch-manager/rooms/availability` | ✅ bm |
 | **COO / Resource** | Mentor va guruh yuklamasi | `POST /bm/login` (bm) | `/mentors`, `/groups`, `/groups/stats/overview`, `/dashboard/groups/incomplete` | ✅ bm |
 | **COO / Reception** | So'rov, muammo, reception vazifalari | `POST /bm/login` (bm) | `/branch-manager/requests`, `/branch-manager/issues`, `/branch-manager/reception/tasks` | ✅ bm |
@@ -58,7 +60,7 @@ flowchart TD
 | **CFO** | Tushum, xarajat, kassa, mentor stavkalari | `POST /finance/login` (finance) | `/finance/overview`, `/payments/stats/overview`, `/expenses`, `/cash/balance`, `/reports-v2/finance`, `/mentor-rates` | ✅ finance |
 | **CTO** | Tizim salomatligi, audit jurnali, ma'lumot sxemasi | `POST /admins/login` (admin) | `/api/health` (ochiq), `/meta/entities`, `/audit` | ✅ admin |
 | **CMO** | Lead voronkasi, referral, SMS, so'rovnoma | `POST /admins/login` (admin) | `/leads`, `/leads/stats/funnel`, `/referrals`, `/sms/history`, `/surveys` | ✅ admin* |
-| **HR** | Xodimlar, yollash so'rovlari, oylik | `POST /bm/login` (bm) | `/branch-manager/employees`, `/branch-manager/employees/hiring-requests`, `/payroll`, `/mentors` | ✅ bm |
+| **HR** | Xodimlar va yollash so'rovlari (oylik CEO'da) | `POST /bm/login` (bm) | `/branch-manager/employees`, `/branch-manager/employees/hiring-requests`, `/mentors` | ✅ bm token: 3 × `200` |
 | **Academic** | Kurs, o'quv reja, guruhga yozilish, test tahlili | `POST /role-auth/login` (`academic_manager`) | `/courses` (ochiq), `/curriculum/modules` (ochiq), `/dashboard/groups/enrollment`, `/quizzes/analytics`, `/students/report/stats` | ✅ academic_manager |
 | **CAO** | Mustaqil audit: hisobotni manba bilan solishtirish | `POST /admins/login` (admin) | `/stats/attendance`, `/stats/homework`, `/attendance/stats`, `/homework`, `/students/report/stats`, `/quizzes/analytics` | ✅ admin |
 
